@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.dromara.finance.mapper.FinExpenseDetailMapper">
+
+    <select id="queryPageList" resultType="org.dromara.finance.domain.vo.FinExpenseDetailVo">
+        SELECT
+            d.detail_id,
+            d.expense_type_id,
+            et.type_name AS expense_type_name,
+            d.occur_date,
+            d.amount,
+            d.currency_code,
+            d.foreign_amount,
+            d.store_id,
+            s.store_name,
+            d.source_table_id,
+            ti.table_display AS source_table_name,
+            d.source_record_id,
+            d.rule_id,
+            r.rule_name,
+            d.remark,
+            d.create_time
+        FROM fin_expense_detail d
+        LEFT JOIN base_expense_type et ON et.expense_type_id = d.expense_type_id
+        LEFT JOIN base_store s ON s.store_id = d.store_id
+        LEFT JOIN data_center_table_info ti ON ti.id = d.source_table_id
+        LEFT JOIN fin_parse_rule r ON r.rule_id = d.rule_id
+        <where>
+            <if test="bo.expenseTypeId != null">
+                AND d.expense_type_id = #{bo.expenseTypeId}
+            </if>
+            <if test="bo.beginDate != null">
+                AND d.occur_date &gt;= #{bo.beginDate}
+            </if>
+            <if test="bo.endDate != null">
+                AND d.occur_date &lt;= #{bo.endDate}
+            </if>
+            <if test="bo.currencyCode != null and bo.currencyCode != ''">
+                AND d.currency_code = #{bo.currencyCode}
+            </if>
+            <if test="bo.storeId != null">
+                AND d.store_id = #{bo.storeId}
+            </if>
+            <if test="bo.sourceTableId != null">
+                AND d.source_table_id = #{bo.sourceTableId}
+            </if>
+            <if test="bo.ruleId != null">
+                AND d.rule_id = #{bo.ruleId}
+            </if>
+        </where>
+        ORDER BY d.occur_date DESC, d.detail_id DESC
+    </select>
+
+    <select id="exportList" resultType="org.dromara.finance.domain.vo.FinExpenseDetailVo">
+        SELECT
+            d.detail_id,
+            d.expense_type_id,
+            et.type_name AS expense_type_name,
+            d.occur_date,
+            d.amount,
+            d.currency_code,
+            d.foreign_amount,
+            d.store_id,
+            s.store_name,
+            d.source_table_id,
+            ti.table_display AS source_table_name,
+            d.source_record_id,
+            d.rule_id,
+            r.rule_name,
+            d.remark,
+            d.create_time
+        FROM fin_expense_detail d
+        LEFT JOIN base_expense_type et ON et.expense_type_id = d.expense_type_id
+        LEFT JOIN base_store s ON s.store_id = d.store_id
+        LEFT JOIN data_center_table_info ti ON ti.id = d.source_table_id
+        LEFT JOIN fin_parse_rule r ON r.rule_id = d.rule_id
+        <where>
+            <if test="bo.expenseTypeId != null">
+                AND d.expense_type_id = #{bo.expenseTypeId}
+            </if>
+            <if test="bo.beginDate != null">
+                AND d.occur_date &gt;= #{bo.beginDate}
+            </if>
+            <if test="bo.endDate != null">
+                AND d.occur_date &lt;= #{bo.endDate}
+            </if>
+            <if test="bo.currencyCode != null and bo.currencyCode != ''">
+                AND d.currency_code = #{bo.currencyCode}
+            </if>
+            <if test="bo.storeId != null">
+                AND d.store_id = #{bo.storeId}
+            </if>
+            <if test="bo.sourceTableId != null">
+                AND d.source_table_id = #{bo.sourceTableId}
+            </if>
+            <if test="bo.ruleId != null">
+                AND d.rule_id = #{bo.ruleId}
+            </if>
+        </where>
+        ORDER BY d.occur_date DESC, d.detail_id DESC
+    </select>
+
+</mapper>
