@@ -442,6 +442,34 @@
                 <version>${revision}</version>
             </dependency>
 
+            <!--  数据中心模块  -->
+            <dependency>
+                <groupId>org.dromara</groupId>
+                <artifactId>ruoyi-dataCenter</artifactId>
+                <version>${revision}</version>
+            </dependency>
+
+            <!--  报表中心模块  -->
+            <dependency>
+                <groupId>org.dromara</groupId>
+                <artifactId>ruoyi-report</artifactId>
+                <version>${revision}</version>
+            </dependency>
+
+            <!--  基础信息模块  -->
+            <dependency>
+                <groupId>org.dromara</groupId>
+                <artifactId>ruoyi-base</artifactId>
+                <version>${revision}</version>
+            </dependency>
+
+            <!--  财务中心模块  -->
+            <dependency>
+                <groupId>org.dromara</groupId>
+                <artifactId>ruoyi-finance</artifactId>
+                <version>${revision}</version>
+            </dependency>
+
             <!--  api模块  -->
             <dependency>
                 <groupId>org.dromara</groupId>

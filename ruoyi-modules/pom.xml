@@ -22,6 +22,10 @@
         <module>ruoyi-system</module>
         <module>ruoyi-workflow</module>
         <module>ruoyi-ai</module>
+        <module>ruoyi-base</module>
+        <module>ruoyi-dataCenter</module>
+        <module>ruoyi-finance</module>
+        <module>ruoyi-report</module>
     </modules>
 
 </project>
