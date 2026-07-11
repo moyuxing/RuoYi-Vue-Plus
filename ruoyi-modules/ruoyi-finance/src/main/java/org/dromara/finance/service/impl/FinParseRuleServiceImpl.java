@@ -1,5 +1,7 @@
 package org.dromara.finance.service.impl;
 
+import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.dromara.common.core.utils.MapstructUtils;
@@ -42,7 +44,15 @@ public class FinParseRuleServiceImpl implements IFinParseRuleService {
 
     @Override
     public List<FinParseRuleVo> queryList(FinParseRuleBo bo) {
-        List<FinParseRuleVo> list = ruleMapper.selectVoList();
+        if (bo == null) {
+            bo = new FinParseRuleBo();
+        }
+        List<FinParseRuleVo> list = ruleMapper.selectVoList(Wrappers.<FinParseRule>lambdaQuery()
+            .like(StrUtil.isNotBlank(bo.getRuleName()), FinParseRule::getRuleName, bo.getRuleName())
+            .eq(bo.getTableId() != null, FinParseRule::getTableId, bo.getTableId())
+            .eq(StrUtil.isNotBlank(bo.getPlatform()), FinParseRule::getPlatform, bo.getPlatform())
+            .eq(StrUtil.isNotBlank(bo.getStatus()), FinParseRule::getStatus, bo.getStatus())
+            .orderByAsc(FinParseRule::getOrderNum, FinParseRule::getRuleId));
         for (FinParseRuleVo vo : list) {
             vo.setDetailList(queryDetailList(vo.getRuleId()));
         }
@@ -63,6 +73,7 @@ public class FinParseRuleServiceImpl implements IFinParseRuleService {
         FinParseRule rule = MapstructUtils.convert(bo, FinParseRule.class);
         ruleMapper.insert(rule);
         Long ruleId = rule.getRuleId();
+        bo.setRuleId(ruleId);
 
         if (bo.getDetailList() != null) {
             for (FinParseRuleDetail detail : convertDetails(bo.getDetailList())) {

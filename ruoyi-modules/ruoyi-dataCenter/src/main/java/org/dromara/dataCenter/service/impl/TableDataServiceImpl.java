@@ -8,7 +8,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.dataCenter.domain.bo.TableDataBo;
-import org.dromara.dataCenter.domain.enums.DataTypeEnum;
 import org.dromara.dataCenter.domain.enums.DedupStrategyEnum;
 import org.dromara.dataCenter.domain.enums.FieldAttributeEnum;
 import org.dromara.dataCenter.domain.vo.FieldInfoVo;
@@ -29,7 +28,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.math.BigDecimal;
 import java.util.*;
 
 /**
@@ -90,7 +88,7 @@ public class TableDataServiceImpl implements ITableDataService {
             if ("create_time".equals(fieldInfoVo.getFieldName()) || "update_time".equals(fieldInfoVo.getFieldName())) {
                 continue;
             }
-            if (titleMap.containsKey(fieldInfoVo.getFieldName())
+            if (hasImportColumn(fieldInfoVo, titleMap)
                 || "batch_no".equals(fieldInfoVo.getFieldName())
                 || "site_id".equals(fieldInfoVo.getFieldName())
                 || "import_time".equals(fieldInfoVo.getFieldName())
@@ -126,6 +124,13 @@ public class TableDataServiceImpl implements ITableDataService {
             batchArgs.add(values);
         }
         jdbcTemplate.batchUpdate(insertSql, batchArgs);
+    }
+
+    private boolean hasImportColumn(FieldInfoVo fieldInfoVo, Map<String, Integer> titleMap) {
+        if (titleMap.containsKey(fieldInfoVo.getFieldName()) || titleMap.containsKey(fieldInfoVo.getFieldDisplay())) {
+            return true;
+        }
+        return fieldInfoVo.getCellIndex() != null && titleMap.containsValue(fieldInfoVo.getCellIndex());
     }
 
     @Override
@@ -343,4 +348,5 @@ public class TableDataServiceImpl implements ITableDataService {
         }
         return value;
     }
+
 }

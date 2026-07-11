@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * 费用类型Service业务层处理
@@ -80,6 +81,7 @@ public class BaseExpenseTypeServiceImpl implements IBaseExpenseTypeService {
         return Wrappers.<BaseExpenseType>lambdaQuery()
             .like(StringUtils.isNotBlank(bo.getTypeName()), BaseExpenseType::getTypeName, bo.getTypeName())
             .eq(StringUtils.isNotBlank(bo.getTypeCode()), BaseExpenseType::getTypeCode, bo.getTypeCode())
+            .eq(bo.getParentId() != null, BaseExpenseType::getParentId, bo.getParentId())
             .eq(StringUtils.isNotBlank(bo.getStatus()), BaseExpenseType::getStatus, bo.getStatus())
             .orderByAsc(BaseExpenseType::getAncestors, BaseExpenseType::getParentId,
                 BaseExpenseType::getOrderNum, BaseExpenseType::getExpenseTypeId);
@@ -100,7 +102,11 @@ public class BaseExpenseTypeServiceImpl implements IBaseExpenseTypeService {
         } else {
             add.setAncestors("0");
         }
-        return baseExpenseTypeMapper.insert(add) > 0;
+        boolean flag = baseExpenseTypeMapper.insert(add) > 0;
+        if (flag) {
+            bo.setExpenseTypeId(add.getExpenseTypeId());
+        }
+        return flag;
     }
 
     @Override
@@ -111,9 +117,17 @@ public class BaseExpenseTypeServiceImpl implements IBaseExpenseTypeService {
         if (ObjectUtil.isNull(oldType)) {
             throw new ServiceException("费用类型不存在，无法修改");
         }
-        if (!oldType.getParentId().equals(update.getParentId())) {
-            BaseExpenseType newParent = baseExpenseTypeMapper.selectById(update.getParentId());
-            if (ObjectUtil.isNotNull(newParent)) {
+        if (!Objects.equals(oldType.getParentId(), update.getParentId())) {
+            if (update.getParentId() == null || update.getParentId() == 0) {
+                String oldAncestors = oldType.getAncestors();
+                update.setParentId(0L);
+                update.setAncestors("0");
+                updateChildren(update.getExpenseTypeId(), "0", oldAncestors);
+            } else {
+                BaseExpenseType newParent = baseExpenseTypeMapper.selectById(update.getParentId());
+                if (ObjectUtil.isNull(newParent)) {
+                    throw new ServiceException("父级费用类型不存在");
+                }
                 String newAncestors = newParent.getAncestors() + StringUtils.SEPARATOR + newParent.getExpenseTypeId();
                 String oldAncestors = oldType.getAncestors();
                 update.setAncestors(newAncestors);

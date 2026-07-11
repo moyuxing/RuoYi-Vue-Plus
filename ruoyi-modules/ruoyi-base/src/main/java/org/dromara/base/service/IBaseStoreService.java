@@ -41,6 +41,15 @@ public interface IBaseStoreService {
     List<BaseStoreVo> queryList(BaseStoreBo bo);
 
     /**
+     * 根据导入值解析店铺ID。
+     * 支持匹配店铺名称、店铺编码、平台店铺名称，最后兜底匹配店铺ID。
+     *
+     * @param storeValue 导入文件中的店铺值
+     * @return 店铺ID，空值返回null
+     */
+    Long resolveStoreId(Object storeValue);
+
+    /**
      * 新增店铺
      *
      * @param bo 业务对象

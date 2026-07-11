@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * 店铺分组Service业务层处理
@@ -92,6 +93,7 @@ public class BaseStoreGroupServiceImpl implements IBaseStoreGroupService {
         return Wrappers.<BaseStoreGroup>lambdaQuery()
             .like(StringUtils.isNotBlank(bo.getGroupName()), BaseStoreGroup::getGroupName, bo.getGroupName())
             .eq(StringUtils.isNotBlank(bo.getGroupCode()), BaseStoreGroup::getGroupCode, bo.getGroupCode())
+            .eq(bo.getParentId() != null, BaseStoreGroup::getParentId, bo.getParentId())
             .eq(StringUtils.isNotBlank(bo.getStatus()), BaseStoreGroup::getStatus, bo.getStatus())
             .orderByAsc(BaseStoreGroup::getAncestors, BaseStoreGroup::getParentId,
                 BaseStoreGroup::getOrderNum, BaseStoreGroup::getGroupId);
@@ -115,7 +117,11 @@ public class BaseStoreGroupServiceImpl implements IBaseStoreGroupService {
         } else {
             add.setAncestors("0");
         }
-        return baseStoreGroupMapper.insert(add) > 0;
+        boolean flag = baseStoreGroupMapper.insert(add) > 0;
+        if (flag) {
+            bo.setGroupId(add.getGroupId());
+        }
+        return flag;
     }
 
     /**
@@ -129,9 +135,17 @@ public class BaseStoreGroupServiceImpl implements IBaseStoreGroupService {
         if (ObjectUtil.isNull(oldGroup)) {
             throw new ServiceException("分组不存在，无法修改");
         }
-        if (!oldGroup.getParentId().equals(update.getParentId())) {
-            BaseStoreGroup newParent = baseStoreGroupMapper.selectById(update.getParentId());
-            if (ObjectUtil.isNotNull(newParent)) {
+        if (!Objects.equals(oldGroup.getParentId(), update.getParentId())) {
+            if (update.getParentId() == null || update.getParentId() == 0) {
+                String oldAncestors = oldGroup.getAncestors();
+                update.setParentId(0L);
+                update.setAncestors("0");
+                updateChildren(update.getGroupId(), "0", oldAncestors);
+            } else {
+                BaseStoreGroup newParent = baseStoreGroupMapper.selectById(update.getParentId());
+                if (ObjectUtil.isNull(newParent)) {
+                    throw new ServiceException("父分组不存在");
+                }
                 String newAncestors = newParent.getAncestors() + StringUtils.SEPARATOR + newParent.getGroupId();
                 String oldAncestors = oldGroup.getAncestors();
                 update.setAncestors(newAncestors);

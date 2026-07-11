@@ -185,6 +185,14 @@ springdoc:
       packages-to-scan: org.dromara.generator
     - group: 5.工作流模块
       packages-to-scan: org.dromara.workflow
+    - group: 6.基础信息模块
+      packages-to-scan: org.dromara.base
+    - group: 7.数据中心模块
+      packages-to-scan: org.dromara.dataCenter
+    - group: 8.财务模块
+      packages-to-scan: org.dromara.finance
+    - group: 9.报表模块
+      packages-to-scan: org.dromara.report
 
 # 防止XSS攻击
 xss:
@@ -335,7 +343,7 @@ easy-es:
 spring.ai.mcp:
   server:
     # 与 ruoyi-admin 共用端口，默认端点为 /mcp
-    enabled: true
+    enabled: false
     protocol: STREAMABLE
     name: ${spring.application.name}
     version: ${project.version}

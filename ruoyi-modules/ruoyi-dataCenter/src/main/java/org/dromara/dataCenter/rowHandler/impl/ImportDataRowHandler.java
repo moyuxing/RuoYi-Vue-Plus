@@ -4,11 +4,9 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.text.csv.CsvRow;
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.extra.spring.SpringUtil;
 import lombok.extern.slf4j.Slf4j;
+import org.dromara.base.service.IBaseStoreService;
 import org.dromara.dataCenter.domain.bo.TableDataBo;
-import org.dromara.dataCenter.domain.enums.DataProcessTypeEnum;
-import org.dromara.dataCenter.domain.enums.DataTypeEnum;
 import org.dromara.dataCenter.domain.enums.DedupStrategyEnum;
 import org.dromara.dataCenter.domain.enums.FieldAttributeEnum;
 import org.dromara.dataCenter.domain.vo.FieldInfoVo;
@@ -16,7 +14,6 @@ import org.dromara.dataCenter.domain.vo.TableInfoVo;
 import org.dromara.dataCenter.rowHandler.MyRowHandler;
 import org.dromara.dataCenter.utils.FieldInfoUtil;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.BiConsumer;
@@ -52,18 +49,31 @@ public class ImportDataRowHandler implements MyRowHandler {
     protected Long batchNumber;
     /** 批量写回调 */
     protected BiConsumer<List<Map<String, Object>>, MyRowHandler> batchHandler;
+    /** 店铺基础资料服务 */
+    protected IBaseStoreService baseStoreService;
 
     public ImportDataRowHandler(TableInfoVo tableInfoVo, TableDataBo tableDataBo,
                                 BiConsumer<List<Map<String, Object>>, MyRowHandler> batchHandler) {
+        this(tableInfoVo, tableDataBo, batchHandler, null);
+    }
+
+    public ImportDataRowHandler(TableInfoVo tableInfoVo, TableDataBo tableDataBo,
+                                BiConsumer<List<Map<String, Object>>, MyRowHandler> batchHandler,
+                                IBaseStoreService baseStoreService) {
         this.tableInfoVo = tableInfoVo;
         this.tableDataBo = tableDataBo;
         this.batchHandler = batchHandler;
+        this.baseStoreService = baseStoreService;
         this.sheetIndex = tableInfoVo.getSheetIndex() != null ? tableInfoVo.getSheetIndex() : 0;
         this.titleRowStart = tableDataBo.getTitleRowStart() != null ? tableDataBo.getTitleRowStart()
             : (tableInfoVo.getTitleRowStart() != null ? tableInfoVo.getTitleRowStart() : 1);
         this.dataRowStart = tableDataBo.getDataRowStart() != null ? tableDataBo.getDataRowStart()
             : (tableInfoVo.getDataRowStart() != null ? tableInfoVo.getDataRowStart() : 2);
         this.batchNumber = RandomUtil.randomLong(1000000000L, 9999999999L);
+    }
+
+    public void setBaseStoreService(IBaseStoreService baseStoreService) {
+        this.baseStoreService = baseStoreService;
     }
 
     @Override
@@ -95,7 +105,7 @@ public class ImportDataRowHandler implements MyRowHandler {
     private void processRow(List<?> row) {
         Map<String, Object> dataMap = new LinkedHashMap<>();
         for (Map.Entry<String, Integer> entry : titleMap.entrySet()) {
-            String fieldName = entry.getKey();
+            String fieldName = resolveFieldName(entry.getKey(), entry.getValue());
             int columnIndex = entry.getValue();
             if (columnIndex >= 0 && columnIndex < row.size()) {
                 dataMap.put(fieldName, row.get(columnIndex));
@@ -140,6 +150,10 @@ public class ImportDataRowHandler implements MyRowHandler {
      * 将标记为SITENAME的字段自动转换为siteId
      */
     private void convertSiteNames() {
+        if (tableDataBo.getSiteId() != null) {
+            return;
+        }
+
         List<FieldInfoVo> fieldInfoList = tableInfoVo.getFieldInfoList();
         if (fieldInfoList == null || fieldInfoList.isEmpty()) {
             return;
@@ -154,36 +168,54 @@ public class ImportDataRowHandler implements MyRowHandler {
             return;
         }
 
-        try {
-            // 获取站点服务（延迟获取，避免循环依赖）
-            Object siteService = SpringUtil.getBean("siteService");
-            if (siteService == null) {
-                return;
-            }
-            // 通过反射调用 getSiteMap
-            @SuppressWarnings("unchecked")
-            Map<Object, ?> siteVoMap = (Map<Object, ?>) siteService.getClass()
-                .getMethod("getSiteMap", String.class)
-                .invoke(siteService, "siteName");
-
-            for (Map<String, Object> row : batchDataList) {
-                for (FieldInfoVo field : siteNameFields) {
-                    String siteName = (String) row.get(field.getFieldName());
-                    if (StrUtil.isNotBlank(siteName)) {
-                        Object siteVo = siteVoMap.get(siteName);
-                        if (siteVo != null) {
-                            try {
-                                Long siteId = (Long) siteVo.getClass().getMethod("getId").invoke(siteVo);
-                                row.put("site_id", siteId);
-                            } catch (Exception ignored) {
-                            }
-                        }
-                    }
+        for (Map<String, Object> row : batchDataList) {
+            Long siteId = null;
+            for (FieldInfoVo field : siteNameFields) {
+                Object siteNameValue = getRowValue(row, field);
+                if (siteNameValue == null || StrUtil.isBlank(siteNameValue.toString())) {
+                    continue;
                 }
+                if (baseStoreService == null) {
+                    throw new RuntimeException("店铺基础资料服务不可用，无法识别Excel中的店铺信息");
+                }
+                siteId = baseStoreService.resolveStoreId(siteNameValue);
+                row.put("site_id", siteId);
+                break;
             }
-        } catch (Exception e) {
-            log.warn("店铺名称转换失败: {}", e.getMessage());
+            if (siteId == null) {
+                throw new RuntimeException("当前表包含店铺字段，请在Excel店铺列填写店铺名称/编码，或导入时选择绑定店铺");
+            }
         }
+    }
+
+    private String resolveFieldName(String title, int columnIndex) {
+        List<FieldInfoVo> fieldInfoList = tableInfoVo.getFieldInfoList();
+        if (fieldInfoList == null || fieldInfoList.isEmpty()) {
+            return title;
+        }
+        for (FieldInfoVo field : fieldInfoList) {
+            if (StrUtil.equals(title, field.getFieldName()) || StrUtil.equals(title, field.getFieldDisplay())) {
+                return field.getFieldName();
+            }
+        }
+        for (FieldInfoVo field : fieldInfoList) {
+            if (!Boolean.TRUE.equals(field.getSysIdentifier())
+                && field.getCellIndex() != null
+                && field.getCellIndex() == columnIndex) {
+                return field.getFieldName();
+            }
+        }
+        return title;
+    }
+
+    private Object getRowValue(Map<String, Object> row, FieldInfoVo field) {
+        if (row.containsKey(field.getFieldName())) {
+            return row.get(field.getFieldName());
+        }
+        if (row.containsKey(field.getFieldDisplay())) {
+            return row.get(field.getFieldDisplay());
+        }
+        return null;
     }
 
     /**
@@ -225,7 +257,7 @@ public class ImportDataRowHandler implements MyRowHandler {
         String importTime = DateUtil.format(LocalDateTime.now(), "yyyy-MM-dd HH:mm:ss");
         for (Map<String, Object> row : batchDataList) {
             row.put("batch_no", String.valueOf(batchNumber));
-            if (tableDataBo.getSiteId() != null && !row.containsKey("site_id")) {
+            if (tableDataBo.getSiteId() != null) {
                 row.put("site_id", tableDataBo.getSiteId());
             }
             row.put("import_time", importTime);

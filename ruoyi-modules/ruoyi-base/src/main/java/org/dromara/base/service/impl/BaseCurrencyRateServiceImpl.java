@@ -36,22 +36,15 @@ public class BaseCurrencyRateServiceImpl implements IBaseCurrencyRateService {
     public PageResult<BaseCurrencyRateVo> queryPageList(BaseCurrencyRateBo bo, PageQuery pageQuery) {
         LambdaQueryWrapper<BaseCurrencyRate> lqw = buildQueryWrapper(bo);
         Page<BaseCurrencyRateVo> page = baseCurrencyRateMapper.selectVoPage(pageQuery.build(), lqw);
-        // 填充币种编码和名称
-        for (BaseCurrencyRateVo vo : page.getRecords()) {
-            if (vo.getCurrencyId() != null) {
-                BaseCurrency currency = baseCurrencyMapper.selectById(vo.getCurrencyId());
-                if (currency != null) {
-                    vo.setCurrencyCode(currency.getCurrencyCode());
-                    vo.setCurrencyName(currency.getCurrencyName());
-                }
-            }
-        }
+        fillCurrencyInfo(page.getRecords());
         return PageResult.build(page.getRecords(), page.getTotal());
     }
 
     @Override
     public List<BaseCurrencyRateVo> queryList(BaseCurrencyRateBo bo) {
-        return baseCurrencyRateMapper.selectVoList(buildQueryWrapper(bo));
+        List<BaseCurrencyRateVo> list = baseCurrencyRateMapper.selectVoList(buildQueryWrapper(bo));
+        fillCurrencyInfo(list);
+        return list;
     }
 
     private LambdaQueryWrapper<BaseCurrencyRate> buildQueryWrapper(BaseCurrencyRateBo bo) {
@@ -65,7 +58,11 @@ public class BaseCurrencyRateServiceImpl implements IBaseCurrencyRateService {
     @Override
     public Boolean insertByBo(BaseCurrencyRateBo bo) {
         BaseCurrencyRate add = MapstructUtils.convert(bo, BaseCurrencyRate.class);
-        return baseCurrencyRateMapper.insert(add) > 0;
+        boolean flag = baseCurrencyRateMapper.insert(add) > 0;
+        if (flag) {
+            bo.setRateId(add.getRateId());
+        }
+        return flag;
     }
 
     @Override
@@ -77,6 +74,18 @@ public class BaseCurrencyRateServiceImpl implements IBaseCurrencyRateService {
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
         return baseCurrencyRateMapper.deleteByIds(ids) > 0;
+    }
+
+    private void fillCurrencyInfo(List<BaseCurrencyRateVo> records) {
+        for (BaseCurrencyRateVo vo : records) {
+            if (vo.getCurrencyId() != null) {
+                BaseCurrency currency = baseCurrencyMapper.selectById(vo.getCurrencyId());
+                if (currency != null) {
+                    vo.setCurrencyCode(currency.getCurrencyCode());
+                    vo.setCurrencyName(currency.getCurrencyName());
+                }
+            }
+        }
     }
 
 }

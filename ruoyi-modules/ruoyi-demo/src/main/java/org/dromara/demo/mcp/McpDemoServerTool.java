@@ -1,18 +1,18 @@
 package org.dromara.demo.mcp;
 
 import org.springframework.ai.mcp.annotation.McpResource;
-import org.springframework.ai.mcp.annotation.McpTool;
-import org.springframework.ai.mcp.annotation.McpToolParam;
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * MCP Server 演示工具，对外提供业务数据。
+ * AI 演示工具，对外提供业务数据。
  * <p>
- * 启动 `ruoyi-admin` 后，本类中的 `@McpTool` 与 `@McpResource` 会被 Spring AI
- * MCP 注解扫描器注册到当前应用的 MCP Server，默认通过同端口 `/mcp` 暴露。
+ * 启动 `ruoyi-admin` 后，本类中的 `@Tool` 会被 Snail AI 扫描为本地工具；
+ * `@McpResource` 仍可被 Spring AI MCP Server 扫描为资源。
  * <p>
  * 可被外部 MCP Client 调用的示例能力：
  * <ul>
@@ -34,8 +34,8 @@ public class McpDemoServerTool {
      * @param id 业务主键
      * @return 演示数据
      */
-    @McpTool(name = "demo_get_data", description = "根据业务主键查询演示数据")
-    public McpDemoData getData(@McpToolParam(description = "业务主键") String id) {
+    @Tool(name = "demo_get_data", description = "根据业务主键查询演示数据")
+    public McpDemoData getData(@ToolParam(description = "业务主键") String id) {
         return new McpDemoData(id, "演示数据-" + id, "ruoyi-demo", 100, LocalDateTime.now());
     }
 
@@ -45,8 +45,8 @@ public class McpDemoServerTool {
      * @param limit 返回条数
      * @return 演示数据列表
      */
-    @McpTool(name = "demo_list_data", description = "查询演示数据列表")
-    public List<McpDemoData> listData(@McpToolParam(description = "返回条数") Integer limit) {
+    @Tool(name = "demo_list_data", description = "查询演示数据列表")
+    public List<McpDemoData> listData(@ToolParam(required = false, description = "返回条数") Integer limit) {
         int size = limit == null || limit < 1 ? 3 : Math.min(limit, 20);
         return java.util.stream.IntStream.rangeClosed(1, size)
             .mapToObj(index -> new McpDemoData(String.valueOf(index), "演示数据-" + index, "ruoyi-demo", index * 10, LocalDateTime.now()))

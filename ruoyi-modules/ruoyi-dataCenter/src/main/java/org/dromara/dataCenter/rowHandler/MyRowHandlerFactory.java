@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.dromara.base.service.IBaseStoreService;
 import org.dromara.dataCenter.domain.bo.TableDataBo;
 import org.dromara.dataCenter.domain.vo.TableInfoVo;
 import org.dromara.dataCenter.rowHandler.impl.ImportDataRowHandler;
@@ -39,6 +40,8 @@ public class MyRowHandlerFactory {
      */
     private final List<RowHandlerProvider> providers;
 
+    private final IBaseStoreService baseStoreService;
+
     private final Map<String, RowHandlerProvider> providerMap = new HashMap<>();
 
     @PostConstruct
@@ -62,15 +65,22 @@ public class MyRowHandlerFactory {
                                         BiConsumer<List<Map<String, Object>>, MyRowHandler> batchHandler) {
         String key = tableInfoVo.getDataHandler();
         if (StrUtil.isEmpty(key)) {
-            return new ImportDataRowHandler(tableInfoVo, tableDataBo, batchHandler);
+            return new ImportDataRowHandler(tableInfoVo, tableDataBo, batchHandler, baseStoreService);
         }
 
         RowHandlerProvider provider = providerMap.get(key);
         if (provider != null) {
-            return provider.create(tableInfoVo, tableDataBo, batchHandler);
+            return withBaseStoreService(provider.create(tableInfoVo, tableDataBo, batchHandler));
         }
 
         log.warn("未找到自定义处理器 '{}'，回退到默认处理器", key);
-        return new ImportDataRowHandler(tableInfoVo, tableDataBo, batchHandler);
+        return new ImportDataRowHandler(tableInfoVo, tableDataBo, batchHandler, baseStoreService);
+    }
+
+    private MyRowHandler withBaseStoreService(MyRowHandler rowHandler) {
+        if (rowHandler instanceof ImportDataRowHandler importDataRowHandler) {
+            importDataRowHandler.setBaseStoreService(baseStoreService);
+        }
+        return rowHandler;
     }
 }

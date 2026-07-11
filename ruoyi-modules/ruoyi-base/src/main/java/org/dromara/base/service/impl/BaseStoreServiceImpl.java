@@ -1,5 +1,6 @@
 package org.dromara.base.service.impl;
 
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -10,13 +11,17 @@ import org.dromara.base.domain.vo.BaseStoreVo;
 import org.dromara.base.mapper.BaseStoreMapper;
 import org.dromara.base.service.IBaseStoreService;
 import org.dromara.common.core.domain.PageResult;
+import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * 店铺Service业务层处理
@@ -66,6 +71,35 @@ public class BaseStoreServiceImpl implements IBaseStoreService {
         return baseStoreMapper.selectVoList(lqw);
     }
 
+    /**
+     * 根据导入文件里的店铺文本解析店铺ID。
+     */
+    @Override
+    public Long resolveStoreId(Object storeValue) {
+        String storeText = toStoreText(storeValue);
+        if (StrUtil.isBlank(storeText)) {
+            return null;
+        }
+
+        List<BaseStoreVo> matchedStores = baseStoreMapper.selectVoList(Wrappers.<BaseStore>lambdaQuery()
+            .and(w -> w.eq(BaseStore::getStoreName, storeText)
+                .or()
+                .eq(BaseStore::getStoreCode, storeText)
+                .or()
+                .eq(BaseStore::getStorePlatformName, storeText)));
+        Long matchedStoreId = uniqueStoreId(storeText, matchedStores);
+        if (matchedStoreId != null) {
+            return matchedStoreId;
+        }
+
+        Long explicitId = parseStoreId(storeText);
+        if (explicitId != null && baseStoreMapper.selectById(explicitId) != null) {
+            return explicitId;
+        }
+
+        throw new ServiceException("店铺【{}】不存在，请先在基础资料维护店铺，或修正Excel中的店铺名称/编码", storeText);
+    }
+
     private LambdaQueryWrapper<BaseStore> buildQueryWrapper(BaseStoreBo bo) {
         return Wrappers.<BaseStore>lambdaQuery()
             .like(StringUtils.isNotBlank(bo.getStoreName()), BaseStore::getStoreName, bo.getStoreName())
@@ -75,6 +109,47 @@ public class BaseStoreServiceImpl implements IBaseStoreService {
             .like(StringUtils.isNotBlank(bo.getStorePlatformName()), BaseStore::getStorePlatformName, bo.getStorePlatformName())
             .eq(StringUtils.isNotBlank(bo.getStatus()), BaseStore::getStatus, bo.getStatus())
             .orderByAsc(BaseStore::getOrderNum, BaseStore::getStoreId);
+    }
+
+    private Long uniqueStoreId(String storeText, List<BaseStoreVo> stores) {
+        if (stores == null || stores.isEmpty()) {
+            return null;
+        }
+        Set<Long> storeIds = new LinkedHashSet<>();
+        for (BaseStoreVo store : stores) {
+            if (store.getStoreId() != null) {
+                storeIds.add(store.getStoreId());
+            }
+        }
+        if (storeIds.size() > 1) {
+            throw new ServiceException("店铺【{}】匹配到多个店铺，请在Excel中改用唯一的店铺编码或平台店铺名称", storeText);
+        }
+        return storeIds.iterator().next();
+    }
+
+    private String toStoreText(Object value) {
+        if (value == null) {
+            return "";
+        }
+        if (value instanceof Number) {
+            try {
+                return new BigDecimal(value.toString()).stripTrailingZeros().toPlainString();
+            } catch (NumberFormatException ignored) {
+                return value.toString().trim();
+            }
+        }
+        return value.toString().trim();
+    }
+
+    private Long parseStoreId(String storeText) {
+        if (!storeText.matches("^\\d+$")) {
+            return null;
+        }
+        try {
+            return Long.valueOf(storeText);
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     /**

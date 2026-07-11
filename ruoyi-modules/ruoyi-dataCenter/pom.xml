@@ -69,6 +69,12 @@
             <groupId>org.dromara</groupId>
             <artifactId>ruoyi-api</artifactId>
         </dependency>
+
+        <!-- 基础资料模块 -->
+        <dependency>
+            <groupId>org.dromara</groupId>
+            <artifactId>ruoyi-base</artifactId>
+        </dependency>
     </dependencies>
 
 </project>

@@ -45,6 +45,7 @@ public class BaseCurrencyServiceImpl implements IBaseCurrencyService {
         return Wrappers.<BaseCurrency>lambdaQuery()
             .eq(StringUtils.isNotBlank(bo.getCurrencyCode()), BaseCurrency::getCurrencyCode, bo.getCurrencyCode())
             .like(StringUtils.isNotBlank(bo.getCurrencyName()), BaseCurrency::getCurrencyName, bo.getCurrencyName())
+            .eq(StringUtils.isNotBlank(bo.getBaseCurrency()), BaseCurrency::getBaseCurrency, bo.getBaseCurrency())
             .eq(StringUtils.isNotBlank(bo.getStatus()), BaseCurrency::getStatus, bo.getStatus())
             .orderByAsc(BaseCurrency::getOrderNum, BaseCurrency::getCurrencyId);
     }
@@ -52,7 +53,11 @@ public class BaseCurrencyServiceImpl implements IBaseCurrencyService {
     @Override
     public Boolean insertByBo(BaseCurrencyBo bo) {
         BaseCurrency add = MapstructUtils.convert(bo, BaseCurrency.class);
-        return baseCurrencyMapper.insert(add) > 0;
+        boolean flag = baseCurrencyMapper.insert(add) > 0;
+        if (flag) {
+            bo.setCurrencyId(add.getCurrencyId());
+        }
+        return flag;
     }
 
     @Override

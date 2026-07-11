@@ -16,10 +16,12 @@ import org.dromara.dataCenter.domain.vo.ImportResult;
 import org.dromara.dataCenter.domain.vo.TableInfoVo;
 import org.dromara.dataCenter.service.ITableDataService;
 import org.dromara.dataCenter.service.ITableInfoService;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -59,7 +61,11 @@ public class TableDataController extends BaseController {
             @RequestParam(value = "tableId", required = false) Long tableId,
             @RequestParam(value = "tableNumber", required = false) String tableNumber,
             @RequestParam(value = "siteId", required = false) Long siteId,
-            @RequestParam(value = "sheetIndex", required = false) Integer sheetIndex) {
+            @RequestParam(value = "sheetIndex", required = false) Integer sheetIndex,
+            @RequestParam(value = "titleRowStart", required = false) Integer titleRowStart,
+            @RequestParam(value = "dataRowStart", required = false) Integer dataRowStart,
+            @RequestParam(value = "beginDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate beginDate,
+            @RequestParam(value = "endDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
         TableInfoVo tableInfoVo = tableInfoService.queryByIdOrTableNumber(tableId, tableNumber);
         if (tableInfoVo == null) {
             return R.fail("数据表信息不存在");
@@ -68,6 +74,10 @@ public class TableDataController extends BaseController {
         bo.setTableId(tableInfoVo.getId());
         bo.setSiteId(siteId);
         bo.setSheetIndex(sheetIndex);
+        bo.setTitleRowStart(titleRowStart);
+        bo.setDataRowStart(dataRowStart);
+        bo.setBeginDate(beginDate);
+        bo.setEndDate(endDate);
         ImportResult result = tableDataService.importFile(file, tableInfoVo, bo);
         return result.isSuccess() ? R.ok(result) : R.fail(result.getErrorMsg());
     }

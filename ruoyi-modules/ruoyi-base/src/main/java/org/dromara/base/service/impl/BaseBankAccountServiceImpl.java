@@ -46,6 +46,7 @@ public class BaseBankAccountServiceImpl implements IBaseBankAccountService {
             .like(StringUtils.isNotBlank(bo.getAccountName()), BaseBankAccount::getAccountName, bo.getAccountName())
             .eq(StringUtils.isNotBlank(bo.getBankName()), BaseBankAccount::getBankName, bo.getBankName())
             .eq(StringUtils.isNotBlank(bo.getCurrencyCode()), BaseBankAccount::getCurrencyCode, bo.getCurrencyCode())
+            .like(StringUtils.isNotBlank(bo.getHolderName()), BaseBankAccount::getHolderName, bo.getHolderName())
             .eq(StringUtils.isNotBlank(bo.getStatus()), BaseBankAccount::getStatus, bo.getStatus())
             .orderByAsc(BaseBankAccount::getOrderNum, BaseBankAccount::getAccountId);
     }
@@ -53,7 +54,11 @@ public class BaseBankAccountServiceImpl implements IBaseBankAccountService {
     @Override
     public Boolean insertByBo(BaseBankAccountBo bo) {
         BaseBankAccount add = MapstructUtils.convert(bo, BaseBankAccount.class);
-        return baseBankAccountMapper.insert(add) > 0;
+        boolean flag = baseBankAccountMapper.insert(add) > 0;
+        if (flag) {
+            bo.setAccountId(add.getAccountId());
+        }
+        return flag;
     }
 
     @Override

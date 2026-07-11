@@ -37,12 +37,30 @@ public class ReportDataSourceController extends BaseController {
     }
 
     /**
+     * 列出数据中心已有数据表
+     */
+    @SaCheckPermission("report:dataSource:list")
+    @GetMapping("/dataCenter/tables")
+    public R<List<Map<String, Object>>> listDataCenterTables() {
+        return R.ok(dataSourceService.listDataCenterTables());
+    }
+
+    /**
      * 获取表字段元数据
      */
     @SaCheckPermission("report:dataSource:list")
     @GetMapping("/schema/{tableName}")
     public R<List<Map<String, Object>>> getSchema(@PathVariable String tableName) {
         return R.ok(dataSourceService.getTableSchema(tableName));
+    }
+
+    /**
+     * 获取数据中心表字段元数据
+     */
+    @SaCheckPermission("report:dataSource:list")
+    @GetMapping("/dataCenter/schema/{tableName}")
+    public R<List<Map<String, Object>>> getDataCenterSchema(@PathVariable String tableName) {
+        return R.ok(dataSourceService.getDataCenterTableSchema(tableName));
     }
 
     /**
@@ -53,6 +71,15 @@ public class ReportDataSourceController extends BaseController {
     public R<Void> syncSchema(@PathVariable String tableName) {
         dataSourceService.syncFromInformationSchema(tableName);
         return R.ok();
+    }
+
+    /**
+     * 将数据中心表同步到报表数据源
+     */
+    @SaCheckPermission("report:dataSource:list")
+    @PostMapping("/dataCenter/sync/{tableName}")
+    public R<Map<String, Object>> syncDataCenterTable(@PathVariable String tableName) {
+        return R.ok(dataSourceService.syncDataCenterTableToReportDataSource(tableName));
     }
 
 }
