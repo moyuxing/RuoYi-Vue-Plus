@@ -133,6 +133,7 @@ public class AuthController {
     public R<Void> socialCallback(@RequestBody SocialLoginBody loginBody) {
         // 校验token
         StpUtil.checkLogin();
+        LoginHelper.validateTenantContext();
         // 获取第三方登录信息
         AuthResponse<AuthUser> response = SocialUtils.loginAuth(
             loginBody.getSource(), loginBody.getSocialCode(),
@@ -157,6 +158,7 @@ public class AuthController {
     public R<Void> unlockSocial(@PathVariable Long socialId) {
         // 校验token
         StpUtil.checkLogin();
+        LoginHelper.validateTenantContext();
         Boolean rows = socialUserService.deleteWithValidById(socialId);
         return rows ? R.ok() : R.fail("取消授权失败");
     }
@@ -167,6 +169,9 @@ public class AuthController {
      */
     @PostMapping("/logout")
     public R<Void> logout() {
+        if (LoginHelper.isLogin()) {
+            LoginHelper.validateTenantContext();
+        }
         loginService.logout();
         return R.ok("退出成功");
     }

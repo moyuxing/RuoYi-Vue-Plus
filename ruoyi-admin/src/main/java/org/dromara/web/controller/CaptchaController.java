@@ -21,6 +21,7 @@ import org.dromara.common.mail.core.MailBuilder;
 import org.dromara.common.redis.annotation.RateLimiter;
 import org.dromara.common.redis.enums.LimitType;
 import org.dromara.common.redis.utils.RedisUtils;
+import org.dromara.common.tenant.utils.TenantKeyUtils;
 import org.dromara.common.web.config.properties.CaptchaProperties;
 import org.dromara.common.web.core.WaveAndCircleCaptcha;
 import org.dromara.sms4j.api.SmsBlend;
@@ -64,7 +65,7 @@ public class CaptchaController {
         if (!RegexValidator.isMobile(phoneNumber)) {
             return R.fail("请输入正确的手机号！");
         }
-        String key = GlobalConstants.CAPTCHA_CODE_KEY + phoneNumber;
+        String key = TenantKeyUtils.withTenantPrefix(GlobalConstants.CAPTCHA_CODE_KEY + phoneNumber);
         String code = RandomUtil.randomNumbers(4);
         // 验证码模板id 自行处理 (查数据库或写死均可)
         String templateId = "";
@@ -106,7 +107,7 @@ public class CaptchaController {
      */
     @RateLimiter(key = "#email", time = 60, count = 1)
     public void emailCodeImpl(String email) {
-        String key = GlobalConstants.CAPTCHA_CODE_KEY + email;
+        String key = TenantKeyUtils.withTenantPrefix(GlobalConstants.CAPTCHA_CODE_KEY + email);
         String code = RandomUtil.randomNumbers(4);
         try {
             MailBuilder.of()
@@ -144,7 +145,7 @@ public class CaptchaController {
     public CaptchaVo getCodeImpl() {
         // 保存验证码信息
         String uuid = IdUtil.simpleUUID();
-        String verifyKey = GlobalConstants.CAPTCHA_CODE_KEY + uuid;
+        String verifyKey = TenantKeyUtils.withTenantPrefix(GlobalConstants.CAPTCHA_CODE_KEY + uuid);
         // 生成验证码
         String captchaType = captchaProperties.getType();
         CodeGenerator codeGenerator;

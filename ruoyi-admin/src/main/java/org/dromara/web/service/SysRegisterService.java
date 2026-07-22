@@ -14,6 +14,8 @@ import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.log.event.LoginInfoEvent;
 import org.dromara.common.redis.utils.RedisUtils;
+import org.dromara.common.tenant.context.TenantContext;
+import org.dromara.common.tenant.utils.TenantKeyUtils;
 import org.dromara.common.web.config.properties.CaptchaProperties;
 import org.dromara.system.api.model.RegisterBody;
 import org.dromara.system.domain.SysUser;
@@ -78,7 +80,7 @@ public class SysRegisterService {
      * @param uuid     唯一标识
      */
     public void validateCaptcha(String username, String code, String uuid) {
-        String verifyKey = GlobalConstants.CAPTCHA_CODE_KEY + StringUtils.blankToDefault(uuid, "");
+        String verifyKey = TenantKeyUtils.withTenantPrefix(GlobalConstants.CAPTCHA_CODE_KEY + StringUtils.blankToDefault(uuid, ""));
         String captcha = RedisUtils.getCacheObject(verifyKey);
         RedisUtils.deleteObject(verifyKey);
         if (captcha == null) {
@@ -104,6 +106,7 @@ public class SysRegisterService {
         loginInfoEvent.setStatus(status);
         loginInfoEvent.setMessage(message);
         loginInfoEvent.setRequest(ServletUtils.getRequest());
+        loginInfoEvent.setTenantInfo(TenantContext.get());
         SpringUtils.context().publishEvent(loginInfoEvent);
     }
 

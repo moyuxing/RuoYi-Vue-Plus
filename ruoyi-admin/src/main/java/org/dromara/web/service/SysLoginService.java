@@ -20,6 +20,9 @@ import org.dromara.common.log.event.LoginInfoEvent;
 import org.dromara.common.mybatis.helper.DataPermissionHelper;
 import org.dromara.common.redis.utils.RedisUtils;
 import org.dromara.common.satoken.utils.LoginHelper;
+import org.dromara.common.tenant.context.TenantContext;
+import org.dromara.common.tenant.context.TenantInfo;
+import org.dromara.common.tenant.utils.TenantKeyUtils;
 import org.dromara.system.api.domain.PostDTO;
 import org.dromara.system.api.domain.RoleDTO;
 import org.dromara.system.api.model.LoginUser;
@@ -137,6 +140,7 @@ public class SysLoginService {
         loginInfoEvent.setStatus(status);
         loginInfoEvent.setMessage(message);
         loginInfoEvent.setRequest(ServletUtils.getRequest());
+        loginInfoEvent.setTenantInfo(TenantContext.get());
         SpringUtils.context().publishEvent(loginInfoEvent);
     }
 
@@ -148,6 +152,13 @@ public class SysLoginService {
      */
     public LoginUser buildLoginUser(SysUserVo user) {
         LoginUser loginUser = new LoginUser();
+        TenantInfo tenantInfo = TenantContext.get();
+        if (tenantInfo != null) {
+            loginUser.setTenantId(tenantInfo.getTenantId());
+            loginUser.setTenantCode(tenantInfo.getTenantCode());
+            loginUser.setTenantDomain(tenantInfo.getDomain());
+            loginUser.setDsKey(tenantInfo.getDsKey());
+        }
         Long userId = user.getUserId();
         loginUser.setUserId(userId);
         loginUser.setDeptId(user.getDeptId());
@@ -159,20 +170,38 @@ public class SysLoginService {
             loginUser.setDeptName(deptOpt.map(SysDeptVo::getDeptName).orElse(StringUtils.EMPTY));
             loginUser.setDeptCategory(deptOpt.map(SysDeptVo::getDeptCategory).orElse(StringUtils.EMPTY));
         }
-        ThreadUtils.virtualInvokeAll(() -> {
+        Runnable loadMenuPermission = tenantAwareTask(tenantInfo, () -> {
             loginUser.setMenuPermission(permissionService.getMenuPermission(userId));
-        }, () -> {
+        });
+        Runnable loadRolePermission = tenantAwareTask(tenantInfo, () -> {
             loginUser.setRolePermission(permissionService.getRolePermission(userId));
-        }, () -> {
+        });
+        Runnable loadRoles = tenantAwareTask(tenantInfo, () -> {
             List<SysRoleVo> roles = roleService.selectRolesByUserId(userId);
             List<RoleDTO> roleDtos = BeanUtil.copyToList(roles, RoleDTO.class);
             loginUser.setRoles(roleDtos);
             loginUser.setDataScopeRoleMap(permissionService.getDataScopeRoleMap(roleDtos));
-        }, () -> {
+        });
+        Runnable loadPosts = tenantAwareTask(tenantInfo, () -> {
             List<SysPostVo> posts = postService.selectPostsByUserId(userId);
             loginUser.setPosts(BeanUtil.copyToList(posts, PostDTO.class));
         });
+        ThreadUtils.virtualInvokeAll(loadMenuPermission, loadRolePermission, loadRoles, loadPosts);
         return loginUser;
+    }
+
+    /**
+     * 登录态组装会使用虚拟线程并发查询，租户与数据源上下文需要显式传入子线程。
+     *
+     * @param tenantInfo 当前租户上下文
+     * @param runnable   实际任务
+     * @return 可传播租户上下文的任务
+     */
+    private Runnable tenantAwareTask(TenantInfo tenantInfo, Runnable runnable) {
+        if (tenantInfo == null) {
+            return runnable;
+        }
+        return () -> TenantContext.runAs(tenantInfo, runnable);
     }
 
     /**
@@ -198,7 +227,7 @@ public class SysLoginService {
      * @param supplier  返回 {@code true} 表示本次认证失败
      */
     public void checkLogin(LoginType loginType, String username, Supplier<Boolean> supplier) {
-        String errorKey = CacheNames.PWD_ERR_CNT_KEY + username;
+        String errorKey = TenantKeyUtils.withTenantPrefix(CacheNames.PWD_ERR_CNT_KEY + username);
         String loginFail = Constants.LOGIN_FAIL;
 
         // 获取用户登录错误次数，默认为0 (可自定义限制策略 例如: key + username + ip)

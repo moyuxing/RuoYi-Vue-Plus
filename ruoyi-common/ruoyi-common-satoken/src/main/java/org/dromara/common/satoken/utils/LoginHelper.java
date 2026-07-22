@@ -16,6 +16,8 @@ import org.dromara.common.core.enums.UserType;
 import org.dromara.common.core.utils.ServletUtils;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.core.utils.ip.AddressUtils;
+import org.dromara.common.tenant.context.TenantContext;
+import org.dromara.common.tenant.context.TenantInfo;
 import org.dromara.system.api.model.LoginUser;
 
 
@@ -43,6 +45,10 @@ public class LoginHelper {
     public static final String CLIENT_KEY = "clientid";
     public static final String CLIENT_ACCESS_PATH_KEY = "clientAccessPath";
     public static final String CLIENT_IP_WHITELIST_KEY = "clientIpWhitelist";
+    public static final String TENANT_CODE_KEY = "tenantCode";
+    public static final String TENANT_ID_KEY = "tenantId";
+    public static final String TENANT_DOMAIN_KEY = "tenantDomain";
+    public static final String DS_KEY = "dsKey";
 
     /**
      * 登录系统 基于 设备类型
@@ -53,15 +59,44 @@ public class LoginHelper {
      */
     public static void login(LoginUser loginUser, SaLoginParameter model) {
         model = ObjectUtil.defaultIfNull(model, new SaLoginParameter());
+        fillTenantContext(loginUser);
         fillRequestContext(loginUser, model);
         StpUtil.login(loginUser.getLoginId(),
             model.setExtra(USER_KEY, loginUser.getUserId())
                 .setExtra(USER_NAME_KEY, loginUser.getUsername())
+                .setExtra(TENANT_CODE_KEY, loginUser.getTenantCode())
+                .setExtra(TENANT_ID_KEY, loginUser.getTenantId())
+                .setExtra(TENANT_DOMAIN_KEY, loginUser.getTenantDomain())
+                .setExtra(DS_KEY, loginUser.getDsKey())
                 .setExtra(DEPT_KEY, loginUser.getDeptId())
                 .setExtra(DEPT_NAME_KEY, loginUser.getDeptName())
                 .setExtra(DEPT_CATEGORY_KEY, loginUser.getDeptCategory())
         );
         StpUtil.getTokenSession().set(LOGIN_USER_KEY, loginUser);
+    }
+
+    /**
+     * 登录时补充租户上下文信息。
+     *
+     * @param loginUser 登录用户
+     */
+    private static void fillTenantContext(LoginUser loginUser) {
+        TenantInfo tenantInfo = TenantContext.get();
+        if (tenantInfo == null) {
+            return;
+        }
+        if (loginUser.getTenantId() == null) {
+            loginUser.setTenantId(tenantInfo.getTenantId());
+        }
+        if (StringUtils.isBlank(loginUser.getTenantCode())) {
+            loginUser.setTenantCode(tenantInfo.getTenantCode());
+        }
+        if (StringUtils.isBlank(loginUser.getTenantDomain())) {
+            loginUser.setTenantDomain(tenantInfo.getDomain());
+        }
+        if (StringUtils.isBlank(loginUser.getDsKey())) {
+            loginUser.setDsKey(tenantInfo.getDsKey());
+        }
     }
 
     /**
@@ -244,6 +279,27 @@ public class LoginHelper {
      */
     public static boolean isLogin() {
         return StpUtil.isLogin();
+    }
+
+    /**
+     * 校验当前请求解析出的租户与 Token 中的租户一致。
+     */
+    public static void validateTenantContext() {
+        TenantInfo tenantInfo = TenantContext.get();
+        String tokenTenantCode = Convert.toStr(getExtra(TENANT_CODE_KEY));
+        if (tenantInfo == null || StringUtils.isBlank(tenantInfo.getTenantCode())) {
+            if (StringUtils.isNotBlank(tokenTenantCode)) {
+                throw NotLoginException.newInstance(StpUtil.getLoginType(),
+                    "-101", "tenant token mismatch",
+                    StpUtil.getTokenValue());
+            }
+            return;
+        }
+        if (StringUtils.isBlank(tokenTenantCode) || !StringUtils.equals(tokenTenantCode, tenantInfo.getTenantCode())) {
+            throw NotLoginException.newInstance(StpUtil.getLoginType(),
+                "-101", "租户与Token不匹配",
+                StpUtil.getTokenValue());
+        }
     }
 
 }

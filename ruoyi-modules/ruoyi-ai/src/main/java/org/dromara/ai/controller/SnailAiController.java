@@ -4,11 +4,12 @@ import com.aizuda.snail.ai.common.execption.SnailAiException;
 import com.aizuda.snail.ai.common.model.Result;
 import com.aizuda.snail.ai.common.openapi.dto.OpenApiUserRegisterRequest;
 import com.aizuda.snail.ai.common.openapi.dto.OpenApiUserVO;
-import com.aizuda.snail.ai.openapi.client.core.api.OpenApiUserClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.dromara.ai.service.TenantSnailAiOpenApiClient;
 import org.dromara.common.core.domain.R;
 import org.dromara.common.satoken.utils.LoginHelper;
+import org.dromara.common.tenant.context.TenantContext;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.system.api.model.LoginUser;
 import org.springframework.validation.annotation.Validated;
@@ -33,7 +34,7 @@ public class SnailAiController extends BaseController {
      * Snail AI 成功状态码。
      */
     private static final int SNAIL_AI_SUCCESS = 1;
-    private final OpenApiUserClient userClient;
+    private final TenantSnailAiOpenApiClient tenantSnailAiOpenApiClient;
 
     /**
      * 注册当前登录用户并返回 OpenAPI 用户信息。
@@ -54,9 +55,9 @@ public class SnailAiController extends BaseController {
         }
 
         OpenApiUserRegisterRequest registerRequest = new OpenApiUserRegisterRequest();
-        registerRequest.setExternalId(String.valueOf(userId));
+        registerRequest.setExternalId(buildExternalId(userId));
         registerRequest.setNickname(loginUser.getNickname());
-        Result<OpenApiUserVO> registerResult = userClient.register(registerRequest);
+        Result<OpenApiUserVO> registerResult = tenantSnailAiOpenApiClient.registerUser(registerRequest);
         if (registerResult == null) {
             throw new SnailAiException("注册 OpenAPI 用户失败，返回为空");
         }
@@ -67,5 +68,13 @@ public class SnailAiController extends BaseController {
             throw new SnailAiException("注册 OpenAPI 用户失败，返回为空");
         }
         return registerResult.getData();
+    }
+
+    private String buildExternalId(Long userId) {
+        String tenantCode = TenantContext.getTenantCode();
+        if (tenantCode == null || tenantCode.isBlank()) {
+            return String.valueOf(userId);
+        }
+        return tenantCode + ":" + userId;
     }
 }

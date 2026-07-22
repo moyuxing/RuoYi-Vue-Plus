@@ -76,6 +76,12 @@
             <artifactId>ruoyi-common-security</artifactId>
         </dependency>
 
+        <!-- 多租户基础模块 -->
+        <dependency>
+            <groupId>org.dromara</groupId>
+            <artifactId>ruoyi-common-tenant</artifactId>
+        </dependency>
+
         <!-- web服务 -->
         <dependency>
             <groupId>org.dromara</groupId>

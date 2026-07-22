@@ -17,6 +17,8 @@ import org.dromara.common.log.event.LoginInfoEvent;
 import org.dromara.common.mybatis.core.mapper.LambdaCrudChainWrapper;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.satoken.utils.LoginHelper;
+import org.dromara.common.tenant.context.TenantContext;
+import org.dromara.common.tenant.context.TenantInfo;
 import org.dromara.system.domain.SysLoginInfo;
 import org.dromara.system.domain.bo.SysLoginInfoBo;
 import org.dromara.system.domain.vo.SysClientVo;
@@ -55,6 +57,15 @@ public class SysLoginInfoServiceImpl implements ISysLoginInfoService {
     @Async
     @EventListener
     public void recordLoginInfo(LoginInfoEvent loginInfoEvent) {
+        TenantInfo tenantInfo = loginInfoEvent.getTenantInfo();
+        if (tenantInfo == null || StringUtils.isBlank(tenantInfo.getDsKey())) {
+            doRecordLoginInfo(loginInfoEvent);
+            return;
+        }
+        TenantContext.runAs(tenantInfo, () -> doRecordLoginInfo(loginInfoEvent));
+    }
+
+    private void doRecordLoginInfo(LoginInfoEvent loginInfoEvent) {
         HttpServletRequest request = loginInfoEvent.getRequest();
         UserAgent userAgent = UserAgentUtil.parse(request.getHeader("User-Agent"));
         String ip = ServletUtils.getClientIP(request);

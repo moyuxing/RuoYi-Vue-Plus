@@ -19,6 +19,7 @@ import org.dromara.common.core.utils.ValidatorUtils;
 import org.dromara.common.json.utils.JsonUtils;
 import org.dromara.common.redis.utils.RedisUtils;
 import org.dromara.common.satoken.utils.LoginHelper;
+import org.dromara.common.tenant.utils.TenantKeyUtils;
 import org.dromara.common.web.config.properties.CaptchaProperties;
 import org.dromara.system.api.model.LoginUser;
 import org.dromara.system.api.model.PasswordLoginBody;
@@ -91,7 +92,7 @@ public class PasswordAuthStrategy implements IAuthStrategy {
      * @param uuid     验证码缓存标识
      */
     private void validateCaptcha(String username, String code, String uuid) {
-        String verifyKey = GlobalConstants.CAPTCHA_CODE_KEY + StringUtils.blankToDefault(uuid, "");
+        String verifyKey = TenantKeyUtils.withTenantPrefix(GlobalConstants.CAPTCHA_CODE_KEY + StringUtils.blankToDefault(uuid, ""));
         String captcha = RedisUtils.getCacheObject(verifyKey);
         RedisUtils.deleteObject(verifyKey);
         if (captcha == null) {

@@ -2,6 +2,7 @@ package org.dromara.common.log.event;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.Data;
+import org.dromara.common.tenant.context.TenantInfo;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -37,6 +38,11 @@ public class LoginInfoEvent implements Serializable {
      * 请求体
      */
     private HttpServletRequest request;
+
+    /**
+     * 租户上下文快照
+     */
+    private TenantInfo tenantInfo;
 
     /**
      * 其他参数

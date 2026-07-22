@@ -2,6 +2,7 @@ package org.dromara.system.api.model;
 
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.dromara.common.core.utils.StringUtils;
 import org.dromara.system.api.domain.PostDTO;
 import org.dromara.system.api.domain.RoleDTO;
 
@@ -27,6 +28,26 @@ public class LoginUser implements Serializable {
      * 用户ID
      */
     private Long userId;
+
+    /**
+     * 租户内部主键
+     */
+    private Long tenantId;
+
+    /**
+     * 租户编码
+     */
+    private String tenantCode;
+
+    /**
+     * 租户域名
+     */
+    private String tenantDomain;
+
+    /**
+     * 当前租户数据源 key
+     */
+    private String dsKey;
 
     /**
      * 部门ID
@@ -145,7 +166,10 @@ public class LoginUser implements Serializable {
         if (userId == null) {
             throw new IllegalArgumentException("用户ID不能为空");
         }
-        return userType + ":" + userId;
+        if (StringUtils.isBlank(tenantCode)) {
+            return userType + ":" + userId;
+        }
+        return userType + ":" + tenantCode + ":" + userId;
     }
 
 }

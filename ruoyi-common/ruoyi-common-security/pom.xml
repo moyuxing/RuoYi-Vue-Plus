@@ -22,6 +22,12 @@
             <artifactId>ruoyi-common-satoken</artifactId>
         </dependency>
 
+        <!-- 多租户模块 -->
+        <dependency>
+            <groupId>org.dromara</groupId>
+            <artifactId>ruoyi-common-tenant</artifactId>
+        </dependency>
+
     </dependencies>
 
 </project>

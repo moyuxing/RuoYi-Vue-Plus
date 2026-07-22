@@ -14,6 +14,7 @@ import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.redis.annotation.RateLimiter;
 import org.dromara.common.redis.enums.LimitType;
 import org.dromara.common.redis.utils.RedisUtils;
+import org.dromara.common.tenant.utils.TenantKeyUtils;
 import org.redisson.api.RateType;
 import org.springframework.context.expression.BeanFactoryResolver;
 import org.springframework.context.expression.MethodBasedEvaluationContext;
@@ -120,6 +121,6 @@ public class RateLimiterAspect {
             // 获取客户端实例id
             stringBuffer.append(RedisUtils.getClient().getId()).append(StringUtils.COLON);
         }
-        return stringBuffer.append(key).toString();
+        return TenantKeyUtils.withTenantPrefix(stringBuffer.append(key).toString());
     }
 }

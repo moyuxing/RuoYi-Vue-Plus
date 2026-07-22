@@ -16,6 +16,7 @@
 package org.dromara.common.redis.manager;
 
 import org.dromara.common.redis.utils.RedisUtils;
+import org.dromara.common.tenant.utils.TenantKeyUtils;
 import org.redisson.api.RMap;
 import org.redisson.api.RMapCache;
 import org.redisson.api.map.event.MapEntryListener;
@@ -146,6 +147,7 @@ public class PlusSpringCacheManager implements CacheManager {
      */
     @Override
     public Cache getCache(String name) {
+        name = TenantKeyUtils.withTenantPrefix(name);
         String cacheName = name;
         // 重写 cacheName 支持多参数
         String[] array = StringUtils.delimitedListToStringArray(name, "#");

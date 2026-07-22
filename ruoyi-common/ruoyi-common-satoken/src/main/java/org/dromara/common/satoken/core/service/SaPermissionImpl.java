@@ -92,7 +92,7 @@ public class SaPermissionImpl implements StpInterface {
      */
     private Long resolveUserId(Object loginId) {
         String loginIdStr = loginId.toString();
-        int separatorIndex = loginIdStr.indexOf(':');
+        int separatorIndex = loginIdStr.lastIndexOf(':');
         if (separatorIndex < 0 || separatorIndex == loginIdStr.length() - 1) {
             throw new ServiceException("登录ID格式错误");
         }

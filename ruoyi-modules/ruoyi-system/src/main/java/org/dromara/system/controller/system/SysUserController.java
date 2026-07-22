@@ -24,6 +24,7 @@ import org.dromara.common.mybatis.helper.DataPermissionHelper;
 import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.redis.utils.RedisUtils;
 import org.dromara.common.satoken.utils.LoginHelper;
+import org.dromara.common.tenant.utils.TenantKeyUtils;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.system.api.model.LoginUser;
 import org.dromara.system.domain.bo.SysDeptBo;
@@ -289,7 +290,7 @@ public class SysUserController extends BaseController {
         if (ObjectUtil.isNull(user)) {
             return R.fail("用户不存在");
         }
-        String loginName = CacheNames.PWD_ERR_CNT_KEY + user.getUserName();
+        String loginName = TenantKeyUtils.withTenantPrefix(CacheNames.PWD_ERR_CNT_KEY + user.getUserName());
         if (RedisUtils.hasKey(loginName)) {
             RedisUtils.deleteObject(loginName);
         }

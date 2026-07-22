@@ -17,6 +17,7 @@ import org.dromara.common.core.utils.ValidatorUtils;
 import org.dromara.common.json.utils.JsonUtils;
 import org.dromara.common.redis.utils.RedisUtils;
 import org.dromara.common.satoken.utils.LoginHelper;
+import org.dromara.common.tenant.utils.TenantKeyUtils;
 import org.dromara.system.api.model.LoginUser;
 import org.dromara.system.api.model.SmsLoginBody;
 import org.dromara.system.domain.SysUser;
@@ -79,7 +80,7 @@ public class SmsAuthStrategy implements IAuthStrategy {
      * @return 是否校验通过
      */
     private boolean validateSmsCode(String phoneNumber, String smsCode) {
-        String code = RedisUtils.getCacheObject(GlobalConstants.CAPTCHA_CODE_KEY + phoneNumber);
+        String code = RedisUtils.getCacheObject(TenantKeyUtils.withTenantPrefix(GlobalConstants.CAPTCHA_CODE_KEY + phoneNumber));
         if (StringUtils.isBlank(code)) {
             loginService.recordLoginInfo(phoneNumber, Constants.LOGIN_FAIL, MessageUtils.message("user.jcaptcha.expire"));
             throw new CaptchaExpireException();

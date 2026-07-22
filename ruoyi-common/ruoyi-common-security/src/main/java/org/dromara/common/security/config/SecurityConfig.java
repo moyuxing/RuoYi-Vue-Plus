@@ -104,6 +104,7 @@ public class SecurityConfig implements WebMvcConfigurer {
                                 "-100", "客户端ID与Token不匹配",
                                 StpUtil.getTokenValue());
                         }
+                        LoginHelper.validateTenantContext();
                         validateClientAccessRules(request);
 
                         // 有效率影响 用于临时测试
