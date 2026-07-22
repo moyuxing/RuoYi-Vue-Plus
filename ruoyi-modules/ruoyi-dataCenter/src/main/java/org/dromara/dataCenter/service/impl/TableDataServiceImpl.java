@@ -181,7 +181,7 @@ public class TableDataServiceImpl implements ITableDataService {
         if (tableInfoVo.getDedupStrategy() == DedupStrategyEnum.TIME_RANGE) {
             // 由Controller在importFile中通过tableDataBo传入时间参数处理
         }
-        // UNIQUE_KEY策略：依赖ON CONFLICT DO NOTHING，数据库层自动处理
+        // UNIQUE_KEY策略：依赖数据库唯一键，冲突时由 INSERT IGNORE / ON DUPLICATE KEY UPDATE 处理
     }
 
     /**

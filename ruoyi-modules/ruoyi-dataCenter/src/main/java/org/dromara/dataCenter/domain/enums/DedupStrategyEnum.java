@@ -14,7 +14,7 @@ public enum DedupStrategyEnum {
     NONE("NONE"),
     /** 按时间范围先删除再导入 */
     TIME_RANGE("TIME_RANGE"),
-    /** 联合唯一键去重（ON CONFLICT DO NOTHING） */
+    /** 联合唯一键去重（INSERT IGNORE / ON DUPLICATE KEY UPDATE） */
     UNIQUE_KEY("UNIQUE_KEY");
 
     @EnumValue

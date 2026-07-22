@@ -10,8 +10,8 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * PostgreSQL SQL 工具类
- * 集中处理标识符引用、语法差异等
+ * MySQL SQL 工具类。
+ * 集中处理动态表标识符引用、建表、索引和去重写入语法。
  *
  * @author ZDD
  * @date 2026-07-01
@@ -19,10 +19,10 @@ import java.util.stream.Collectors;
 public class SqlHelper {
 
     /**
-     * 引用标识符（使用双引号，PostgreSQL标准）
+     * 引用标识符（使用反引号，MySQL 标准）
      */
     public static String quote(String name) {
-        return "\"" + name + "\"";
+        return "`" + name.replace("`", "``") + "`";
     }
 
     /**
@@ -40,10 +40,10 @@ public class SqlHelper {
     }
 
     /**
-     * 获取ID字段定义（PostgreSQL自增主键）
+     * 获取ID字段定义（MySQL自增主键）
      */
     public static String getIdColumnDef() {
-        return "BIGSERIAL";
+        return "BIGINT NOT NULL AUTO_INCREMENT";
     }
 
     /**
@@ -56,36 +56,36 @@ public class SqlHelper {
     /**
      * 获取DROP INDEX语句
      */
-    public static String buildDropIndex(String indexName) {
-        return "DROP INDEX IF EXISTS " + quote(indexName);
+    public static String buildDropIndex(String indexName, String tableName) {
+        return "DROP INDEX " + quote(indexName) + " ON " + quote(tableName);
     }
 
     /**
-     * 获取动态表唯一索引名（PostgreSQL 索引名在 schema 内全局唯一）
+     * 获取动态表唯一索引名
      */
     public static String buildUniqueIndexName(String tableName) {
         return "idx_" + tableName + "_unique_check";
     }
 
     /**
-     * 获取COLUMN EXISTS查询（PostgreSQL版）
+     * 获取COLUMN EXISTS查询（MySQL版）
      */
     public static String buildColumnExistsSql() {
-        return "SELECT COUNT(1) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = ? AND COLUMN_NAME = ?";
+        return "SELECT COUNT(1) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?";
     }
 
     /**
-     * 获取TABLE EXISTS查询（PostgreSQL版）
+     * 获取TABLE EXISTS查询（MySQL版）
      */
     public static String buildTableExistsSql() {
-        return "SELECT COUNT(1) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = current_schema() AND TABLE_NAME = ?";
+        return "SELECT COUNT(1) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?";
     }
 
     /**
-     * 获取INDEX EXISTS查询（PostgreSQL版）
+     * 获取INDEX EXISTS查询（MySQL版）
      */
     public static String buildIndexExistsSql() {
-        return "SELECT COUNT(1) FROM pg_indexes WHERE tablename = ? AND indexname = ?";
+        return "SELECT COUNT(1) FROM INFORMATION_SCHEMA.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ?";
     }
 
     /**
@@ -103,11 +103,10 @@ public class SqlHelper {
     }
 
     /**
-     * 获取ALTER TABLE ALTER COLUMN TYPE语句（PG不支持MODIFY COLUMN）
+     * 获取ALTER TABLE MODIFY COLUMN语句
      */
     public static String buildAlterColumnType(String tableName, String colName, String newType) {
-        return "ALTER TABLE " + quote(tableName) + " ALTER COLUMN " + quote(colName)
-            + " TYPE " + newType + " USING " + quote(colName) + "::" + newType;
+        return "ALTER TABLE " + quote(tableName) + " MODIFY COLUMN " + quote(colName) + " " + newType;
     }
 
     /**
@@ -136,7 +135,7 @@ public class SqlHelper {
      */
     public static String buildInsert(String tableName, String fieldNames, String placeholders, boolean ignore) {
         if (ignore) {
-            return "INSERT INTO " + quote(tableName) + " (" + fieldNames + ") VALUES (" + placeholders + ") ON CONFLICT DO NOTHING";
+            return "INSERT IGNORE INTO " + quote(tableName) + " (" + fieldNames + ") VALUES (" + placeholders + ")";
         }
         return "INSERT INTO " + quote(tableName) + " (" + fieldNames + ") VALUES (" + placeholders + ")";
     }
@@ -167,11 +166,11 @@ public class SqlHelper {
             }
         }
         // SKIP模式（默认）：唯一键冲突时跳过
-        return "INSERT INTO " + quote(tableName) + " (" + fieldNames + ") VALUES (" + placeholders + ") ON CONFLICT DO NOTHING";
+        return "INSERT IGNORE INTO " + quote(tableName) + " (" + fieldNames + ") VALUES (" + placeholders + ")";
     }
 
     /**
-     * 构建INSERT ... ON CONFLICT DO UPDATE语句（COVER模式）
+     * 构建INSERT ... ON DUPLICATE KEY UPDATE语句（COVER模式）
      * 当唯一键冲突时，用新值覆盖旧值
      *
      * @param tableName    表名
@@ -182,16 +181,15 @@ public class SqlHelper {
      */
     public static String buildInsertCover(String tableName, String fieldNames, String placeholders,
                                           List<FieldInfoVo> uniqueFields, List<FieldInfoVo> allFields) {
-        String conflictTarget = uniqueFields.stream()
-            .map(f -> quote(f.getFieldName()))
-            .collect(Collectors.joining(", "));
-
         String updateSet = allFields.stream()
             .filter(f -> !Boolean.TRUE.equals(f.getIsUnique()))
-            .map(f -> quote(f.getFieldName()) + " = EXCLUDED." + quote(f.getFieldName()))
+            .map(f -> quote(f.getFieldName()) + " = VALUES(" + quote(f.getFieldName()) + ")")
             .collect(Collectors.joining(", "));
 
+        if (updateSet.isBlank()) {
+            return "INSERT IGNORE INTO " + quote(tableName) + " (" + fieldNames + ") VALUES (" + placeholders + ")";
+        }
         return "INSERT INTO " + quote(tableName) + " (" + fieldNames + ") VALUES (" + placeholders
-            + ") ON CONFLICT (" + conflictTarget + ") DO UPDATE SET " + updateSet;
+            + ") ON DUPLICATE KEY UPDATE " + updateSet;
     }
 }

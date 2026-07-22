@@ -109,8 +109,89 @@ security:
     - /*/api-docs
     - /*/api-docs/**
     - /warm-flow-ui/config
+    - /mcp
+    - /mcp/**
     - /snail-chat/**
     - /api/snail/chat/**
+
+# 多租户配置
+tenant:
+  # 第一阶段默认关闭。创建 master 租户表并初始化租户数据后再打开。
+  enabled: false
+  # 本地开发时 localhost/127.0.0.1 fallback 到的租户编码。
+  default-tenant-code:
+  # 域名为空时默认生成：{tenantCode}.{default-domain-suffix}。
+  default-domain-suffix:
+  # 启动时从 master 加载租户数据源。
+  load-on-startup: true
+  # 反向代理场景读取真实 Host 的 header。
+  forwarded-host-header: X-Forwarded-Host
+  # MCP、任务回调等非域名入口可通过 tenantCode 恢复租户上下文。
+  tenant-code-header: X-Tenant-Code
+  tenant-code-parameter: tenantCode
+  local-hosts:
+    - localhost
+    - 127.0.0.1
+  # 全局管理域名命中后保持 master 数据源，不解析为普通租户。
+  management-hosts: []
+  exclude-paths:
+    - /actuator
+    - /error
+    - /favicon.ico
+    - /static
+    - /api-docs
+  # 创建租户时默认写入的 SnailAI 应用配置，可由创建接口覆盖。
+  default-snail-ai-server-base-url: ${snail-ai.server-url:}
+  default-snail-ai-grpc-host: ${snail-ai.server-grpc-host:}
+  default-snail-ai-grpc-port: ${snail-ai.server-grpc-port:}
+  default-snail-ai-openapi-base-url: ${snail-ai.openapi-base-url:}
+  default-snail-ai-template-app-id:
+  default-snail-ai-app-token: ${snail-ai.token:}
+  # 创建租户时默认自动生成 SnailAI 应用配置与 MCP 调用凭证。
+  auto-create-snail-ai-app: true
+  auto-create-mcp-credential: true
+  # 创建租户时的数据源默认模板。支持 {tenantCode} 和 {tenantCodeLower}。
+  default-datasource:
+    ds-key-template: "tenant_{tenantCode}"
+    db-type: mysql
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    jdbc-url-template:
+    username:
+    password-cipher:
+    pool-min-idle: 0
+    pool-max-size: 5
+    lazy: true
+    status: ENABLED
+  secret:
+    # 16/24/32 位 AES key；为空时兼容明文保存的历史配置。
+    aes-key:
+    encrypt-generated-secrets: true
+  mcp:
+    auth-enabled: true
+    paths:
+      - /mcp
+    client-id-header: X-MCP-Client-Id
+    timestamp-header: X-MCP-Timestamp
+    nonce-header: X-MCP-Nonce
+    signature-header: X-MCP-Signature
+    timestamp-tolerance-seconds: 300
+    nonce-cache-max-size: 10000
+  database-initializer:
+    enabled: false
+    initialize-on-create: false
+    create-database: false
+    initialize-existing-database: false
+    drop-database-on-initialize-failure: true
+    maintenance-jdbc-url:
+    maintenance-database:
+    maintenance-username:
+    maintenance-password-cipher:
+    database-owner:
+    database-encoding: UTF8
+    continue-on-error: false
+    separator: ";"
+    initialized-marker-tables: []
+    scripts: []
 
 # MyBatisPlus配置
 # https://baomidou.com/config/

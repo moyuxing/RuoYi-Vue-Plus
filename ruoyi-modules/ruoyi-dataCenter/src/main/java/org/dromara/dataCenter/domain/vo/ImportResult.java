@@ -32,7 +32,7 @@ public class ImportResult {
     private Integer successCount;
 
     /**
-     * 跳过条数（ON CONFLICT DO NOTHING去重时）
+     * 跳过条数（唯一键去重时）
      */
     private Integer skipCount;
 

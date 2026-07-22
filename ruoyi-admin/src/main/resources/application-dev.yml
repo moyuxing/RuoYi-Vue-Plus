@@ -99,10 +99,10 @@ spring:
           type: ${spring.datasource.type}
           # jdbc 所有参数配置参考 https://lionli.blog.csdn.net/article/details/122018562
           # rewriteBatchedStatements=true 批处理优化 大幅提升批量插入更新删除性能(对数据库有性能损耗 使用批量操作应考虑性能问题)
-          driverClassName: org.postgresql.Driver
-          url: jdbc:postgresql://localhost:5432/ruoyiAi?useUnicode=true&characterEncoding=utf8&useSSL=true&autoReconnect=true&reWriteBatchedInserts=true
-          username: postgres
-          password: postgres
+          driverClassName: com.mysql.cj.jdbc.Driver
+          url: jdbc:mysql://localhost:3306/ruoyiAi_dev?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&serverTimezone=Asia/Shanghai&autoReconnect=true&rewriteBatchedStatements=true&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true
+          username: root
+          password: root
 #        # 从库数据源
 #        slave:
 #          lazy: true
@@ -144,6 +144,42 @@ spring:
         maxLifetime: 1800000
         # 多久检查一次连接的活性
         keepaliveTime: 30000
+
+--- # 多租户开发默认值
+tenant:
+  default-datasource:
+    ds-key-template: "tenant_{tenantCode}"
+    db-type: mysql
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    jdbc-url-template: "jdbc:mysql://localhost:3306/ruoyiAi_{tenantCode}?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&serverTimezone=Asia/Shanghai&autoReconnect=true&rewriteBatchedStatements=true&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true"
+    username: root
+    password-cipher: root
+    pool-min-idle: 0
+    pool-max-size: 5
+    lazy: true
+    status: ENABLED
+  database-initializer:
+    enabled: true
+    initialize-on-create: true
+    create-database: true
+    initialize-existing-database: false
+    drop-database-on-initialize-failure: true
+    maintenance-jdbc-url: "jdbc:mysql://localhost:3306/?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&serverTimezone=Asia/Shanghai&autoReconnect=true&rewriteBatchedStatements=true&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true"
+    maintenance-database:
+    maintenance-username: root
+    maintenance-password-cipher: root
+    database-owner:
+    database-encoding: UTF8
+    continue-on-error: false
+    separator: "^^^ END OF SCRIPT ^^^"
+    initialized-marker-tables:
+      - sys_user
+      - sys_menu
+      - sai_app
+      - flow_definition
+      - report_data_source
+    scripts:
+      - script/sql/mysql/mysql_tenant_factory.sql
 
 --- # redis 单机配置(单机与集群只能开启一个另一个需要注释掉)
 spring.data:

@@ -240,7 +240,7 @@ public class TableInfoServiceImpl implements ITableInfoService {
         String tableName = bo.getTableName();
         String uniqueIndexName = SqlHelper.buildUniqueIndexName(tableName);
         if (indexChanged && existsIndex(tableName, uniqueIndexName)) {
-            jdbcTemplate.execute(SqlHelper.buildDropIndex(uniqueIndexName));
+            jdbcTemplate.execute(SqlHelper.buildDropIndex(uniqueIndexName, tableName));
         }
 
         // 删除字段
