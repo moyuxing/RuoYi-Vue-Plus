@@ -10,7 +10,7 @@
  *    {@code @Component}
  *    {@code public class OrderRowHandlerProvider implements RowHandlerProvider \{}
  *        {@code public String getKey() { return "order"; }}
- *        {@code public MyRowHandler create(...) { return new OrderRowHandler(...); }}
+ *        {@code public MyRowHandler create(...) { return new OrderRowHandler(..., injectedService); }}
  *    }
  *
  * 3. 建表时将"自定义处理器"设为 "order"
@@ -29,6 +29,12 @@
  * <pre>
  * public class MyHandler extends ImportDataRowHandler {
  *     private boolean first = true;
+ *     private final MyDomainService myDomainService;
+ *
+ *     public MyHandler(..., MyDomainService myDomainService) {
+ *         super(...);
+ *         this.myDomainService = myDomainService;
+ *     }
  *
  *     &#64;Override
  *     protected void doImport() {
@@ -37,8 +43,7 @@
  *     }
  *
  *     private void deleteOldData() {
- *         JdbcTemplate jdbc = SpringUtil.getBean(JdbcTemplate.class);
- *         jdbc.update("DELETE FROM " + SqlHelper.quote(tableInfoVo.getTableName()));
+ *         myDomainService.deleteOldData(tableInfoVo.getTableName());
  *     }
  * }
  * </pre>
